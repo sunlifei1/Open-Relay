@@ -152,6 +152,36 @@ struct KnowledgeEditorView: View {
     // MARK: Body
 
     var body: some View {
+        editor
+            .onAppear {
+                populateFromExisting()
+                Task {
+                    await manager?.fetchAllUsers()
+                    await resolveGroupNames()
+                }
+                if let id = existing?.id {
+                    Task { await fetchFiles(knowledgeId: id) }
+                    Task { await pollPendingFiles(knowledgeId: id) }
+                }
+            }
+    }
+
+    private var folderDialogs: KnowledgeFolderDialogs {
+        KnowledgeFolderDialogs(
+            knowledgeId: existing?.id,
+            showNewFolder: $showNewFolderAlert, newFolderName: $newFolderName,
+            renamingDirectory: $renamingDirectory, renameDirectoryName: $renameDirectoryName,
+            deletingDirectory: $deletingDirectory,
+            renamingFile: $renamingFile, renameFileName: $renameFileName,
+            showMoveSheet: $showMoveSheet, movingFileIds: $movingFileIds, movingDirectory: $movingDirectory,
+            onCreateFolder: { n in Task { await createFolder(n) } },
+            onRenameFolder: { d, n in Task { await renameFolder(d, to: n) } },
+            onDeleteFolder: { d, keep in Task { await deleteFolder(d, moveFiles: keep) } },
+            onRenameFile: { f, n in Task { await renameKnowledgeFile(f, to: n) } },
+            onMove: { target in Task { await performMove(to: target) } })
+    }
+
+    private var editor: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.lg) {
@@ -260,18 +290,7 @@ struct KnowledgeEditorView: View {
             )) {
                 Button("OK", role: .cancel) {}
             } message: { Text(accessUpdateError ?? "") }
-            .modifier(KnowledgeFolderDialogs(
-                knowledgeId: existing?.id,
-                showNewFolder: $showNewFolderAlert, newFolderName: $newFolderName,
-                renamingDirectory: $renamingDirectory, renameDirectoryName: $renameDirectoryName,
-                deletingDirectory: $deletingDirectory,
-                renamingFile: $renamingFile, renameFileName: $renameFileName,
-                showMoveSheet: $showMoveSheet, movingFileIds: $movingFileIds, movingDirectory: $movingDirectory,
-                onCreateFolder: { n in Task { await createFolder(n) } },
-                onRenameFolder: { d, n in Task { await renameFolder(d, to: n) } },
-                onDeleteFolder: { d, keep in Task { await deleteFolder(d, moveFiles: keep) } },
-                onRenameFile: { f, n in Task { await renameKnowledgeFile(f, to: n) } },
-                onMove: { target in Task { await performMove(to: target) } }))
+            .modifier(folderDialogs)
             .onChange(of: fileSearch) { _, _ in
                 searchTask?.cancel()
                 searchTask = Task {
@@ -295,17 +314,6 @@ struct KnowledgeEditorView: View {
             }
             .onChange(of: fileSort) { _, _ in
                 if let id = existing?.id { Task { await fetchFiles(knowledgeId: id) } }
-            }
-        }
-        .onAppear {
-            populateFromExisting()
-            Task {
-                await manager?.fetchAllUsers()
-                await resolveGroupNames()
-            }
-            if let id = existing?.id {
-                Task { await fetchFiles(knowledgeId: id) }
-                Task { await pollPendingFiles(knowledgeId: id) }
             }
         }
     }
