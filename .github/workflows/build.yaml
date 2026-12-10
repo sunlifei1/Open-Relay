@@ -24,7 +24,6 @@ jobs:
             -project "Open UI.xcodeproj" \
             -scheme "Open UI" \
             -configuration Release \
-            -sdk iphoneos \
             -destination "generic/platform=iOS" \
             -skipPackagePluginValidation \
             -skipMacroValidation \
