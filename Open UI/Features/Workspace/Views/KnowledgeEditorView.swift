@@ -181,7 +181,7 @@ struct KnowledgeEditorView: View {
             onMove: { target in Task { await performMove(to: target) } })
     }
 
-    private var editor: some View {
+    private var editorView: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.lg) {
@@ -232,6 +232,11 @@ struct KnowledgeEditorView: View {
             ) { result in
                 handleFileImport(result)
             }
+        }
+    }
+
+    private var editorFileAlerts: some View {
+        editorView
             // Centered delete confirmation for single file (using .alert for centered placement)
             .alert(
                 "Remove \"\(pendingRemoveFile?.name ?? "")\"?",
@@ -272,6 +277,10 @@ struct KnowledgeEditorView: View {
             } message: {
                 Text("Your unsaved changes will be lost.")
             }
+    }
+
+    private var editorDialogs: some View {
+        editorFileAlerts
             .alert("Validation Error", isPresented: .init(
                 get: { validationError != nil },
                 set: { if !$0 { validationError = nil } }
@@ -309,13 +318,16 @@ struct KnowledgeEditorView: View {
             } message: {
                 Text("\(pendingSyncCount) files found. Only new and modified files will be uploaded. Files and folders that are not in this folder will be REMOVED from the whole knowledge base. Continue?")
             }
+    }
+
+    private var editor: some View {
+        editorDialogs
             .sheet(isPresented: $showExportShare) {
                 if let exportZipURL { ActivityShareSheet(items: [exportZipURL]) }
             }
             .onChange(of: fileSort) { _, _ in
                 if let id = existing?.id { Task { await fetchFiles(knowledgeId: id) } }
             }
-        }
     }
 
     // MARK: - Sections
