@@ -25,6 +25,9 @@ jobs:
             -scheme "Open UI" \
             -configuration Release \
             -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
             -derivedDataPath build \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
