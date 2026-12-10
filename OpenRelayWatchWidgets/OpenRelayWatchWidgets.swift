@@ -22,6 +22,15 @@ struct StaticEntry: TimelineEntry {
     var state: WidgetState?
 }
 
+/// `accessoryCorner` is watchOS-only; keep the list buildable on iOS too.
+let complicationFamilies: [WidgetFamily] = {
+    #if os(watchOS)
+    return [.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline]
+    #else
+    return [.accessoryCircular, .accessoryRectangular, .accessoryInline]
+    #endif
+}()
+
 /// Reads the shared state; reloaded by the app whenever it changes.
 struct StaticProvider: TimelineProvider {
     func placeholder(in context: Context) -> StaticEntry { StaticEntry(date: .now, state: .placeholder) }
@@ -47,7 +56,7 @@ struct AskComplication: Widget {
         }
         .configurationDisplayName("Talk")
         .description("Start a conversation with your AI assistant.")
-        .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies(complicationFamilies)
     }
 }
 
@@ -62,7 +71,7 @@ struct VoiceComplication: Widget {
         }
         .configurationDisplayName("Type")
         .description("Start a conversation by typing or Scribble.")
-        .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies(complicationFamilies)
     }
 }
 
@@ -79,7 +88,7 @@ struct OpenRelayComplication: Widget {
         }
         .configurationDisplayName("Open Relay")
         .description("Open your chats and channels.")
-        .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies(complicationFamilies)
     }
 }
 
@@ -93,10 +102,12 @@ struct ComplicationView: View {
 
     var body: some View {
         switch family {
+        #if os(watchOS)
         case .accessoryCorner:
             Image(systemName: systemImage)
                 .font(.title3.weight(.semibold))
                 .widgetLabel(title)
+        #endif
         case .accessoryRectangular:
             HStack(spacing: 8) {
                 Image(systemName: systemImage)
