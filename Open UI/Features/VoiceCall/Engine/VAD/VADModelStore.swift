@@ -138,8 +138,9 @@ extension VADModelStore {
     ]
 
     /// Returns the local `.mlmodelc` directory, downloading its files directly
-    /// from `huggingface.co/<repo>/resolve/main/…` the first time. Downloads go
-    /// to a staging folder that is only moved into place once every file is
+    /// from `<endpoint>/<repo>/resolve/main/…` the first time. The mirror is
+    /// tried first, with the official Hub as a fallback. Downloads go to a
+    /// staging folder that is only moved into place once every file is
     /// complete, so a half-finished download never looks usable.
     private nonisolated static func resolveModel(
         repo: String, directory: String, files: [String], logger: Logger
@@ -155,21 +156,38 @@ extension VADModelStore {
         logger.info("Downloading \(repo, privacy: .public)/\(directory, privacy: .public)")
 
         for file in files {
-            guard let remote = URL(string: "https://huggingface.co/\(repo)/resolve/main/\(directory)/\(file)") else {
-                throw URLError(.badURL)
+            var lastError: Error?
+            var saved = false
+
+            for endpoint in HuggingFaceMirror.endpoints {
+                guard let remote = URL(string: "\(endpoint)/\(repo)/resolve/main/\(directory)/\(file)") else {
+                    lastError = URLError(.badURL)
+                    continue
+                }
+                do {
+                    let (tmp, response) = try await URLSession.shared.download(from: remote)
+                    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                    guard status == 200 else {
+                        try? fm.removeItem(at: tmp)
+                        logger.error("Model file \(file, privacy: .public) failed on \(endpoint, privacy: .public): HTTP \(status)")
+                        lastError = URLError(.badServerResponse)
+                        continue
+                    }
+                    let dest = staging.appendingPathComponent(file)
+                    try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try? fm.removeItem(at: dest)
+                    try fm.moveItem(at: tmp, to: dest)
+                    saved = true
+                    break
+                } catch {
+                    lastError = error
+                }
             }
-            let (tmp, response) = try await URLSession.shared.download(from: remote)
-            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            guard status == 200 else {
-                try? fm.removeItem(at: tmp)
+
+            guard saved else {
                 try? fm.removeItem(at: repoDir)
-                logger.error("Model file \(file, privacy: .public) failed: HTTP \(status)")
-                throw URLError(.badServerResponse)
+                throw lastError ?? URLError(.badServerResponse)
             }
-            let dest = staging.appendingPathComponent(file)
-            try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? fm.removeItem(at: dest)
-            try fm.moveItem(at: tmp, to: dest)
         }
 
         guard isComplete(staging) else {

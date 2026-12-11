@@ -24,6 +24,10 @@ struct VoiceCallView: View {
     @State private var showVoiceSettings = false
     @State private var showTranscript = true
 
+    /// Every control in the call bar uses the same diameter and glyph size.
+    private let callControlSize: CGFloat = 58
+    private let callControlIconSize: CGFloat = 23
+
     var body: some View {
         ZStack {
             backgroundView
@@ -509,9 +513,11 @@ struct VoiceCallView: View {
     }
 
     private var lastAssistantMessageText: String? {
-        viewModel.chatViewModel?.messages.last {
+        guard let raw = viewModel.chatViewModel?.messages.last(where: {
             $0.role == .assistant && !$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        }?.content
+        })?.content else { return nil }
+        let visible = AssistantReplyDisplay.visibleText(from: raw)
+        return visible.isEmpty ? nil : visible
     }
 
     private var liveUserText: String? {
@@ -580,11 +586,11 @@ struct VoiceCallView: View {
         } label: {
             Circle()
                 .fill(viewModel.isMuted ? Color.red : .white)
-                .frame(width: 72, height: 72)
+                .frame(width: callControlSize, height: callControlSize)
                 .shadow(color: .black.opacity(0.12), radius: 14, y: 5)
                 .overlay(
                     Image(systemName: viewModel.isMuted ? "mic.slash.fill" : "mic.fill")
-                        .font(.system(size: 26, weight: .semibold))
+                        .font(.system(size: callControlIconSize, weight: .semibold))
                         .foregroundStyle(viewModel.isMuted ? .white : Color(hex: 0x1C1C1E))
                 )
         }
@@ -600,10 +606,10 @@ struct VoiceCallView: View {
         Button(action: action) {
             Circle()
                 .fill(theme.surfaceContainerHighest.opacity(theme.isDark ? 0.65 : 0.80))
-                .frame(width: 52, height: 52)
+                .frame(width: callControlSize, height: callControlSize)
                 .overlay(
                     Image(systemName: icon)
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.system(size: callControlIconSize, weight: .semibold))
                         .foregroundStyle(tint ?? theme.textPrimary)
                 )
         }
@@ -646,7 +652,7 @@ struct VoiceCallView: View {
     /// on top so a tap opens the native iPhone / Speaker / Bluetooth sheet.
     private var audioRouteControl: some View {
         let route = viewModel.outputRoute
-        let size: CGFloat = 52
+        let size = callControlSize
         return ZStack {
             Circle()
                 .fill(
@@ -657,7 +663,7 @@ struct VoiceCallView: View {
                 .frame(width: size, height: size)
                 .overlay(
                     Image(systemName: route.iconName)
-                        .scaledFont(size: size * 0.38, weight: .semibold)
+                        .scaledFont(size: callControlIconSize, weight: .semibold)
                         .foregroundStyle(route.isHighlighted ? theme.onAccentColor : theme.textPrimary)
                         .contentTransition(.symbolEffect(.replace))
                 )
@@ -677,7 +683,7 @@ struct VoiceCallView: View {
         icon: String,
         isActive: Bool,
         activeColor: Color = .white,
-        size: CGFloat = 48,
+        size: CGFloat = 58,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {

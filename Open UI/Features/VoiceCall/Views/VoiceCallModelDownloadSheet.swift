@@ -26,6 +26,13 @@ struct VoiceCallModelDownloadSheet: View {
     private var modelSize: String { kokoroService.config.activeModel.estimatedSize }
     private var downloadProgress: Double { kokoroService.downloadProgress }
     private var modelState: KokoroTTSState { kokoroService.state }
+    private var downloadDetail: String {
+        ModelDownloadFormat.detail(
+            completed: kokoroService.downloadedBytes,
+            total: kokoroService.downloadTotalBytes,
+            bytesPerSecond: kokoroService.downloadSpeed
+        )
+    }
 
     private var isInProgress: Bool {
         modelState == .downloading || modelState == .loading
@@ -91,6 +98,12 @@ struct VoiceCallModelDownloadSheet: View {
                     Text(statusText)
                         .font(.system(size: 13))
                         .foregroundStyle(.white.opacity(0.6))
+
+                    if !downloadDetail.isEmpty {
+                        Text(downloadDetail)
+                            .font(.system(size: 11, weight: .medium).monospacedDigit())
+                            .foregroundStyle(.white.opacity(0.45))
+                    }
                 }
                 .padding(.bottom, 28)
                 .transition(.opacity.combined(with: .scale(scale: 0.95)))

@@ -42,6 +42,9 @@ final class TextToSpeechService: NSObject {
     var isKokoroAvailable: Bool { kokoroService.isAvailable }
     var kokoroState: KokoroTTSState { kokoroService.state }
     var kokoroDownloadProgress: Double { kokoroService.downloadProgress }
+    var kokoroDownloadSpeed: Double { kokoroService.downloadSpeed }
+    var kokoroDownloadedBytes: Int64 { kokoroService.downloadedBytes }
+    var kokoroDownloadTotalBytes: Int64 { kokoroService.downloadTotalBytes }
 
     /// Convenience for the on-device model state (alias for kokoroState when using any on-device model).
     var onDeviceTTSState: KokoroTTSState { kokoroService.state }

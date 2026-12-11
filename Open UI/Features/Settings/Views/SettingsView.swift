@@ -1173,7 +1173,9 @@ struct TTSSettingsView: View {
         case .downloading:
             HStack(spacing: 4) {
                 ProgressView().controlSize(.mini)
-                Text("Downloading…")
+                Text(ttsService.kokoroDownloadProgress > 0
+                     ? "Downloading… \(ModelDownloadFormat.percent(ttsService.kokoroDownloadProgress))"
+                     : "Downloading…")
                     .scaledFont(size: 12, weight: .medium)
                     .foregroundStyle(theme.warning)
             }
@@ -1218,9 +1220,24 @@ struct TTSSettingsView: View {
                         .scaledFont(size: 16)
                         .foregroundStyle(theme.textSecondary)
                     Spacer()
+                    Text(ModelDownloadFormat.percent(ttsService.kokoroDownloadProgress))
+                        .scaledFont(size: 14, weight: .semibold)
+                        .foregroundStyle(theme.textSecondary)
                 }
-                ProgressView()
+                ProgressView(value: ttsService.kokoroDownloadProgress)
                     .tint(theme.brandPrimary)
+
+                let detail = ModelDownloadFormat.detail(
+                    completed: ttsService.kokoroDownloadedBytes,
+                    total: ttsService.kokoroDownloadTotalBytes,
+                    bytesPerSecond: ttsService.kokoroDownloadSpeed
+                )
+                if !detail.isEmpty {
+                    Text(detail)
+                        .scaledFont(size: 12, weight: .medium)
+                        .foregroundStyle(theme.textTertiary)
+                }
+
                 Text("Please keep the app open")
                     .scaledFont(size: 12, weight: .medium)
                     .foregroundStyle(theme.textTertiary)
@@ -1664,12 +1681,37 @@ struct STTSettingsView: View {
                             .foregroundStyle(theme.brandPrimary)
                         }
                     } else if case .loading = asr.state {
-                        HStack(spacing: Spacing.sm) {
-                            ProgressView()
-                                .controlSize(.small)
-                            Text("Loading model…")
-                                .scaledFont(size: 16)
-                                .foregroundStyle(theme.textSecondary)
+                        let isDownloading = asr.downloadProgress > 0 && asr.downloadProgress < 1
+                        VStack(alignment: .leading, spacing: Spacing.sm) {
+                            HStack(spacing: Spacing.sm) {
+                                ProgressView()
+                                    .controlSize(.small)
+                                Text(isDownloading ? "Downloading model…" : "Loading model…")
+                                    .scaledFont(size: 16)
+                                    .foregroundStyle(theme.textSecondary)
+                                Spacer()
+                                if isDownloading {
+                                    Text(ModelDownloadFormat.percent(asr.downloadProgress))
+                                        .scaledFont(size: 14, weight: .semibold)
+                                        .foregroundStyle(theme.textSecondary)
+                                }
+                            }
+
+                            if isDownloading {
+                                ProgressView(value: asr.downloadProgress)
+                                    .tint(theme.brandPrimary)
+
+                                let detail = ModelDownloadFormat.detail(
+                                    completed: asr.downloadedBytes,
+                                    total: asr.downloadTotalBytes,
+                                    bytesPerSecond: asr.downloadSpeed
+                                )
+                                if !detail.isEmpty {
+                                    Text(detail)
+                                        .scaledFont(size: 12, weight: .medium)
+                                        .foregroundStyle(theme.textTertiary)
+                                }
+                            }
                         }
                     } else if case .ready = asr.state {
                         Button(role: .destructive) {
@@ -1804,7 +1846,9 @@ struct STTSettingsView: View {
         case .loading:
             HStack(spacing: 4) {
                 ProgressView().controlSize(.mini)
-                Text("Loading...")
+                Text(asr.downloadProgress > 0 && asr.downloadProgress < 1
+                     ? "Downloading… \(ModelDownloadFormat.percent(asr.downloadProgress))"
+                     : "Loading...")
                     .scaledFont(size: 12, weight: .medium)
                     .foregroundStyle(theme.brandPrimary)
             }

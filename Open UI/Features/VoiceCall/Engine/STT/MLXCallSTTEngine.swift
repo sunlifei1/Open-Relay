@@ -58,6 +58,9 @@ final class MLXCallSTTEngine: UtteranceSTTEngine, CallSTTEngine {
         if box != nil { return true }
         do {
             let cache = HubCache(location: .fixed(directory: StorageManager.modelCacheDirectory))
+            // Fetch through the mirror first; STT.loadModel then resolves the
+            // already-downloaded working copy without hitting the network.
+            _ = try await HuggingFaceMirror.ensureModelDownloaded(repoID: variant.repoId)
             let model = try await STT.loadModel(
                 modelRepo: variant.repoId,
                 modelType: variant.modelType,

@@ -91,6 +91,12 @@ final class OnDeviceASRService {
     /// Changing this unloads any currently-loaded model.
     private(set) var activeVariant: ASRModelVariant
 
+    @ObservationIgnored private let downloadMonitor = ModelDownloadMonitor()
+    var downloadProgress: Double { downloadMonitor.fraction }
+    var downloadSpeed: Double { downloadMonitor.bytesPerSecond }
+    var downloadedBytes: Int64 { downloadMonitor.completedBytes }
+    var downloadTotalBytes: Int64 { downloadMonitor.totalBytes }
+
     var isAvailable: Bool {
         #if canImport(MLXAudioSTT)
         return true
@@ -216,10 +222,18 @@ final class OnDeviceASRService {
 
         isLoadInProgress = true
         state = .loading
+        downloadMonitor.begin()
         logger.info("Loading ASR model: \(variant.displayName, privacy: .public)")
 
         do {
             let modelCache = HubCache(location: .fixed(directory: StorageManager.modelCacheDirectory))
+            _ = try await HuggingFaceMirror.ensureModelDownloaded(
+                repoID: variant.repoId,
+                progress: { [weak self] progress in
+                    self?.downloadMonitor.update(progress)
+                }
+            )
+            downloadMonitor.finish()
             qwen3Model = try await Qwen3ASRModel.fromPretrained(variant.repoId, cache: modelCache)
             state = .ready
             isLoadInProgress = false
@@ -231,6 +245,7 @@ final class OnDeviceASRService {
             }
         } catch {
             let msg = error.localizedDescription
+            downloadMonitor.fail()
             state = .error("\(variant.displayName) load failed: \(msg)")
             isLoadInProgress = false
             throw ASRError.modelLoadFailed(msg)

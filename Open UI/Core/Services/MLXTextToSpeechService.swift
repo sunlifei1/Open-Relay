@@ -143,7 +143,11 @@ final class OnDeviceTTSService {
         #endif
     }
 
-    private(set) var downloadProgress: Double = 0
+    @ObservationIgnored private let downloadMonitor = ModelDownloadMonitor()
+    var downloadProgress: Double { downloadMonitor.fraction }
+    var downloadSpeed: Double { downloadMonitor.bytesPerSecond }
+    var downloadedBytes: Int64 { downloadMonitor.completedBytes }
+    var downloadTotalBytes: Int64 { downloadMonitor.totalBytes }
 
     // MARK: - Configuration
 
@@ -230,11 +234,20 @@ final class OnDeviceTTSService {
 
         isLoadInProgress = true
         state = .downloading
-        downloadProgress = 0
+        downloadMonitor.begin()
         logger.info("Loading \(targetModel.displayName) TTS model (\(targetModel.modelRepo))…")
 
         do {
             let modelCache = HubCache(location: .fixed(directory: StorageManager.modelCacheDirectory))
+
+            _ = try await HuggingFaceMirror.ensureModelDownloaded(
+                repoID: targetModel.modelRepo,
+                progress: { [weak self] progress in
+                    self?.downloadMonitor.update(progress)
+                }
+            )
+            downloadMonitor.finish()
+            state = .loading
 
             switch targetModel {
             case .kokoro:
@@ -247,7 +260,6 @@ final class OnDeviceTTSService {
                 multilingualProcessor = processor
                 model = loaded
                 loadedModel = .kokoro
-                downloadProgress = 1.0
                 state = .ready
                 isLoadInProgress = false
                 logger.info("Kokoro TTS model loaded (sampleRate=\(loaded.sampleRate))")
@@ -265,7 +277,6 @@ final class OnDeviceTTSService {
                 )
                 model = loaded
                 loadedModel = .qwen3
-                downloadProgress = 1.0
                 state = .ready
                 isLoadInProgress = false
                 logger.info("Qwen3 TTS model loaded (sampleRate=\(loaded.sampleRate))")
@@ -278,6 +289,7 @@ final class OnDeviceTTSService {
 
         } catch {
             let msg = error.localizedDescription
+            downloadMonitor.fail()
             state = .error("Model loading failed: \(msg)")
             isLoadInProgress = false
             throw OnDeviceTTSServiceError.modelLoadFailed(msg)
