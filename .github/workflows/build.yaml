@@ -36,6 +36,7 @@ jobs:
             -skipPackagePluginValidation \
             -skipMacroValidation \
             -derivedDataPath build \
+            IPHONEOS_DEPLOYMENT_TARGET=18.0 \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
@@ -45,6 +46,12 @@ jobs:
           mkdir Payload
           mv build/Build/Products/Release-iphoneos/*.app Payload/
           zip -qr Open-Relay.ipa Payload
+
+      - name: Verify deployment target
+        run: |
+          for app in Payload/*.app; do
+            echo "$app -> $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$app/Info.plist")"
+          done
           
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
