@@ -1372,7 +1372,7 @@ struct ModelEditorView: View {
 
     @ViewBuilder
     private func sectionHeader(_ title: String) -> some View {
-        Text(title.uppercased())
+        Text(LocalizedStringKey(title)).textCase(.uppercase)
             .scaledFont(size: 12, weight: .semibold)
             .foregroundStyle(theme.textTertiary)
             .padding(.leading, 4)
@@ -3203,7 +3203,7 @@ struct ModelToolsAndCapabilitiesSection: View {
 
     @ViewBuilder
     private func sectionHeader(_ title: String) -> some View {
-        Text(title.uppercased())
+        Text(LocalizedStringKey(title)).textCase(.uppercase)
             .scaledFont(size: 12, weight: .semibold)
             .foregroundStyle(theme.textTertiary)
             .padding(.leading, 4)

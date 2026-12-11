@@ -206,7 +206,7 @@ struct PendingApprovalView: View {
                 .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(title)
+                Text(LocalizedStringKey(title))
                     .scaledFont(size: 16, weight: .medium)
                     .foregroundStyle(theme.textPrimary)
 

@@ -638,7 +638,7 @@ struct AuthMethodSelectionView: View {
             Rectangle()
                 .fill(theme.divider)
                 .frame(height: 0.5)
-            Text(text)
+            Text(LocalizedStringKey(text))
                 .scaledFont(size: 12, weight: .medium)
                 .foregroundStyle(theme.textTertiary)
                 .padding(.horizontal, Spacing.sm)

@@ -508,7 +508,7 @@ struct AdminImagesView: View {
             Image(systemName: icon)
                 .scaledFont(size: 13, weight: .semibold)
                 .foregroundStyle(theme.brandPrimary)
-            Text(title.uppercased())
+            Text(LocalizedStringKey(title)).textCase(.uppercase)
                 .scaledFont(size: 12, weight: .medium)
                 .foregroundStyle(theme.textTertiary)
                 .tracking(0.8)

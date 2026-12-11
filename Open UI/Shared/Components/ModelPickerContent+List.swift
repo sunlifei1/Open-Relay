@@ -42,7 +42,7 @@ extension ModelPickerContent {
     }
 
     func sectionHeader(_ title: String) -> some View {
-        Text(title.uppercased())
+        Text(LocalizedStringKey(title)).textCase(.uppercase)
             .scaledFont(size: 11, weight: .semibold)
             .foregroundStyle(theme.textTertiary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -58,7 +58,7 @@ extension ModelPickerContent {
     var loadingState: some View {
         VStack(spacing: 10) {
             ProgressView().tint(theme.brandPrimary)
-            Text("Loading models\u{2026}")
+            Text("Loading models…")
                 .scaledFont(size: 14)
                 .foregroundStyle(theme.textTertiary)
         }

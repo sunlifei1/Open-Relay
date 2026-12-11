@@ -487,7 +487,7 @@ struct ServerManagementView: View {
                     .foregroundStyle(theme.textTertiary)
                     .frame(width: IconSize.lg)
 
-                Text(label)
+                Text(LocalizedStringKey(label))
                     .scaledFont(size: 14)
                     .foregroundStyle(theme.textSecondary)
 

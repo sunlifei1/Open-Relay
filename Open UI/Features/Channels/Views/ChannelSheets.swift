@@ -462,7 +462,7 @@ struct ChannelProfileSheet: View {
 
     private func infoSection<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title.uppercased())
+            Text(LocalizedStringKey(title)).textCase(.uppercase)
                 .scaledFont(size: 11, weight: .semibold)
                 .foregroundStyle(theme.textTertiary)
             content()

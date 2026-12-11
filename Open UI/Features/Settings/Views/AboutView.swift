@@ -254,7 +254,7 @@ struct AboutView: View {
     ) -> some View {
         VStack(spacing: 0) {
             HStack {
-                Text(label)
+                Text(LocalizedStringKey(label))
                     .scaledFont(size: 14)
                     .foregroundStyle(theme.textSecondary)
 

@@ -1837,7 +1837,7 @@ struct AdminModelsGlobalSettingsSheet: View {
     // MARK: - Helpers
 
     private func sectionHeader(_ title: String) -> some View {
-        Text(title)
+        Text(LocalizedStringKey(title))
             .scaledFont(size: 13, weight: .semibold)
             .foregroundStyle(theme.textTertiary)
             .textCase(.uppercase)

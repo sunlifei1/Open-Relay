@@ -649,7 +649,7 @@ struct ProfileView: View {
     // MARK: - Reusable Components
 
     private func sectionHeader(_ title: String) -> some View {
-        Text(title)
+        Text(LocalizedStringKey(title))
             .scaledFont(size: 12, weight: .medium)
             .foregroundStyle(theme.textTertiary)
             .padding(.leading, Spacing.md)
@@ -662,7 +662,7 @@ struct ProfileView: View {
     ) -> some View {
         VStack(spacing: 0) {
             HStack {
-                Text(label)
+                Text(LocalizedStringKey(label))
                     .scaledFont(size: 16)
                     .foregroundStyle(theme.textPrimary)
 

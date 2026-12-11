@@ -29,9 +29,7 @@ struct VoiceCallAdvancedView: View {
             } header: {
                 Text("Pause Before Replying")
             } footer: {
-                Text(s.customPauseEnabled
-                     ? "The assistant replies after the shortest pause when you've clearly finished, and always replies after the longest pause. Without Smart End-of-Turn it waits \(String(format: "%.1f", s.pauseRange.min + (s.pauseRange.max - s.pauseRange.min) * 0.4)) s."
-                     : "Uses the \(s.turnPace.displayName.replacingOccurrences(of: " (default)", with: "")) preset (\(String(format: "%.1f–%.1f", s.turnPace.minPause, s.turnPace.maxPause)) s). Turn on to set exact times.")
+                Text(pauseFooter(s))
             }
 
             Section {
@@ -44,7 +42,7 @@ struct VoiceCallAdvancedView: View {
                            range: VoiceCallSettings.sustainRange, step: 0.1)
                 }
                 Picker("Echo Protection", selection: $s.echoProtection) {
-                    ForEach(EchoProtection.allCases, id: \.self) { Text($0.displayName).tag($0) }
+                    ForEach(EchoProtection.allCases, id: \.self) { Text(LocalizedStringKey($0.displayName)).tag($0) }
                 }
                 Button("Reset Learned Echo") {
                     s.resetLearnedEcho()
@@ -85,18 +83,33 @@ struct VoiceCallAdvancedView: View {
 
     private func detectionFooter(_ s: VoiceCallSettings) -> String {
         if !s.vadEnabled {
-            return "Off: your turn ends after a set silence based on microphone level, and interrupting by speaking is unavailable. Useful if voice detection misbehaves on your device."
+            return String(localized: "Off: your turn ends after a set silence based on microphone level, and interrupting by speaking is unavailable. Useful if voice detection misbehaves on your device.")
         }
         if !s.smartTurnEnabled {
-            return "Smart End-of-Turn is off: only the length of your pause decides when you've finished."
+            return String(localized: "Smart End-of-Turn is off: only the length of your pause decides when you've finished.")
         }
-        return "Voice Detection recognises speech (not noise). Smart End-of-Turn listens to how you speak to tell a thinking pause from a finished sentence."
+        return String(localized: "Voice Detection recognises speech (not noise). Smart End-of-Turn listens to how you speak to tell a thinking pause from a finished sentence.")
+    }
+
+    private func pauseFooter(_ s: VoiceCallSettings) -> String {
+        if s.customPauseEnabled {
+            let wait = String(format: "%.1f", s.pauseRange.min + (s.pauseRange.max - s.pauseRange.min) * 0.4)
+            return String(localized: "The assistant replies after the shortest pause when you've clearly finished, and always replies after the longest pause. Without Smart End-of-Turn it waits \(wait) s.")
+        }
+        let pace: String
+        switch s.turnPace {
+        case .quick:    pace = String(localized: "Quick")
+        case .balanced: pace = String(localized: "Balanced")
+        case .relaxed:  pace = String(localized: "Relaxed")
+        }
+        let range = String(format: "%.1f–%.1f", s.turnPace.minPause, s.turnPace.maxPause)
+        return String(localized: "Uses the \(pace) preset (\(range) s). Turn on to set exact times.")
     }
 
     private func slider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, step: Double) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(title)
+                Text(LocalizedStringKey(title))
                 Spacer()
                 Text(String(format: "%.1f s", value.wrappedValue))
                     .monospacedDigit()

@@ -14,21 +14,18 @@ struct VoiceSettingsHubView: View {
     @Environment(\.dismiss) private var dismiss
     var presentedInCall = false
 
-    @AppStorage("ttsEngine") private var ttsEngine = "system"
-    @AppStorage("ttsOnDeviceModel") private var onDeviceModel = "kokoro"
-    @AppStorage("ttsKokoroVoice") private var kokoroVoice = "af_heart"
-    @AppStorage("ttsQwen3Voice") private var qwen3Voice = "Aiden"
-    @AppStorage("ttsVoiceIdentifier") private var systemVoice = ""
-    @AppStorage("sttLocale") private var sttLocale = ""
-    @AppStorage("sttEngine") private var dictationEngine = "device"
+    /// Row summaries are resolved once when the page appears. Reading
+    /// `@AppStorage`/UserDefaults inside `body` made the whole page re-evaluate
+    /// on every defaults change, and the summaries themselves are expensive
+    /// (AVFoundation + Locale lookups), which could lock the main thread.
+    @State private var assistantVoiceSummary = ""
+    @State private var yourVoiceSummary = ""
+    @State private var callsSummary = ""
 
     var body: some View {
-        let calls = dependencies.voiceCallSettings
         List {
             Section {
-                NavigationLink {
-                    TTSSettingsView()
-                } label: {
+                NavigationLink(value: SettingsDestination.ttsSettings) {
                     row("Assistant's Voice", icon: "waveform", detail: assistantVoiceSummary)
                 }
             } footer: {
@@ -36,30 +33,24 @@ struct VoiceSettingsHubView: View {
             }
 
             Section {
-                NavigationLink {
-                    STTSettingsView()
-                } label: {
-                    row("Your Voice", icon: "mic", detail: "\(languageSummary) · Dictation: \(dictationSummary)")
+                NavigationLink(value: SettingsDestination.sttSettings) {
+                    row("Your Voice", icon: "mic", detail: yourVoiceSummary)
                 }
             } footer: {
                 Text("The language you speak, dictation in the message box, and transcription of attached audio.")
             }
 
             Section {
-                NavigationLink {
-                    VoiceCallSettingsView()
-                } label: {
-                    row("Voice Calls", icon: "phone.connection", detail: callSummary(calls))
+                NavigationLink(value: SettingsDestination.voiceCallSettings) {
+                    row("Voice Calls", icon: "phone.connection", detail: callsSummary)
                 }
             } footer: {
                 Text("Listening engine, pauses, sensitivity and interruptions for live voice calls.")
             }
 
             Section {
-                NavigationLink {
-                    VoiceModelsStorageView()
-                } label: {
-                    row("Models & Storage", icon: "externaldrive", detail: "Downloaded voice models")
+                NavigationLink(value: SettingsDestination.voiceModelsStorage) {
+                    row("Models & Storage", icon: "externaldrive", detail: String(localized: "Downloaded voice models"))
                 }
             }
         }
@@ -74,9 +65,10 @@ struct VoiceSettingsHubView: View {
                 }
             }
         }
+        .onAppear(perform: refreshSummaries)
     }
 
-    private func row(_ title: String, icon: String, detail: String) -> some View {
+    private func row(_ title: LocalizedStringKey, icon: String, detail: String) -> some View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -92,45 +84,69 @@ struct VoiceSettingsHubView: View {
 
     // MARK: Summaries
 
-    private var assistantVoiceSummary: String {
-        switch ttsEngine {
+    private func refreshSummaries() {
+        let defaults = UserDefaults.standard
+        assistantVoiceSummary = makeAssistantVoiceSummary(defaults: defaults)
+        yourVoiceSummary = makeYourVoiceSummary(defaults: defaults)
+        callsSummary = makeCallSummary(dependencies.voiceCallSettings)
+    }
+
+    private func makeAssistantVoiceSummary(defaults: UserDefaults) -> String {
+        let engine = defaults.string(forKey: "ttsEngine") ?? "system"
+        let onDeviceModel = defaults.string(forKey: "ttsOnDeviceModel") ?? "kokoro"
+        let kokoroVoice = defaults.string(forKey: "ttsKokoroVoice") ?? "af_heart"
+        let qwen3Voice = defaults.string(forKey: "ttsQwen3Voice") ?? "Aiden"
+        let systemVoice = defaults.string(forKey: "ttsVoiceIdentifier") ?? ""
+
+        switch engine {
         case "ondevice", "kokoro", "qwen3", "marvis", "mlx":
-            let qwen = ttsEngine == "qwen3" || (ttsEngine == "ondevice" && onDeviceModel == "qwen3")
-            return qwen ? "Qwen3 · \(qwen3Voice)" : "Kokoro · \(kokoroVoiceName)"
+            let qwen = engine == "qwen3" || (engine == "ondevice" && onDeviceModel == "qwen3")
+            return qwen ? "Qwen3 · \(qwen3Voice)" : "Kokoro · \(kokoroVoiceName(kokoroVoice))"
         case "server":
-            return "Server voice"
+            return String(localized: "Server voice")
         case "auto":
-            return "Auto (best available)"
+            return String(localized: "Auto (best available)")
         default:
             let name = systemVoice.isEmpty ? "Auto" : (AVSpeechSynthesisVoice(identifier: systemVoice)?.name ?? "Custom")
             return "System · \(name)"
         }
     }
 
-    private var kokoroVoiceName: String {
-        KokoroVoiceCatalog.groups.flatMap(\.voices).first { $0.id == kokoroVoice }?.name ?? kokoroVoice
+    private func kokoroVoiceName(_ id: String) -> String {
+        KokoroVoiceCatalog.groups.flatMap(\.voices).first { $0.id == id }?.name ?? id
     }
 
-    private var languageSummary: String {
-        sttLocale.isEmpty ? "Device language" : (Locale.current.localizedString(forIdentifier: sttLocale) ?? sttLocale)
+    private func makeYourVoiceSummary(defaults: UserDefaults) -> String {
+        let sttLocale = defaults.string(forKey: "sttLocale") ?? ""
+        let dictationEngine = defaults.string(forKey: "sttEngine") ?? "device"
+        let language = sttLocale.isEmpty
+            ? String(localized: "Device Language")
+            : (Locale.current.localizedString(forIdentifier: sttLocale) ?? sttLocale)
+        let dictation = dictationEngine == "server" ? String(localized: "Server") : String(localized: "On-Device")
+        return "\(language) · \(String(localized: "Dictation")): \(dictation)"
     }
 
-    private var dictationSummary: String {
-        dictationEngine == "server" ? "Server" : "On-Device"
-    }
-
-    private func callSummary(_ s: VoiceCallSettings) -> String {
-        if s.useRealtimeBridge { return "Realtime · Server voice and turn-taking" }
+    private func makeCallSummary(_ s: VoiceCallSettings) -> String {
+        if s.useRealtimeBridge { return String(localized: "Realtime · Server voice and turn-taking") }
         let listening: String
         switch s.sttEngine {
         case "parakeet": listening = "Parakeet"
         case "qwen3":    listening = "Qwen3"
-        case "server":   listening = "Server"
+        case "server":   listening = String(localized: "Server")
         default:         listening = "Apple Speech"
         }
-        let pace = s.customPauseEnabled ? "Custom pause" : s.turnPace.displayName.replacingOccurrences(of: " (default)", with: "")
+        let pace: String
+        if s.customPauseEnabled {
+            pace = String(localized: "Custom pause")
+        } else {
+            switch s.turnPace {
+            case .quick:    pace = String(localized: "Quick")
+            case .balanced: pace = String(localized: "Balanced")
+            case .relaxed:  pace = String(localized: "Relaxed")
+            }
+        }
         var parts = [listening, pace]
-        if s.hasAdvancedChanges { parts.append("Advanced changed") }
+        if s.hasAdvancedChanges { parts.append(String(localized: "Advanced changed")) }
         return parts.joined(separator: " · ")
     }
 }

@@ -143,7 +143,7 @@ private struct PermissionsSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(header.uppercased())
+            Text(LocalizedStringKey(header)).textCase(.uppercase)
                 .scaledFont(size: 12, weight: .medium)
                 .foregroundStyle(theme.textTertiary)
                 .tracking(0.8)

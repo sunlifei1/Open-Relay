@@ -35,7 +35,7 @@ extension ModelPickerContent {
                 .scaledFont(size: 14)
                 .foregroundStyle(theme.textTertiary)
 
-            TextField("Search\u{2026}", text: $searchText)
+            TextField("Search…", text: $searchText)
                 .scaledFont(size: 15)
                 .foregroundStyle(theme.textPrimary)
                 .tint(theme.brandPrimary)

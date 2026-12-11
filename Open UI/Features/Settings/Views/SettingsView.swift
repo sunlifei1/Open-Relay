@@ -249,6 +249,8 @@ struct SettingsView: View {
             .background(theme.background)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(theme.background, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Close", systemImage: "xmark") {
@@ -299,6 +301,10 @@ struct SettingsView: View {
                     STTSettingsView()
                 case .voiceCallSettings:
                     VoiceCallSettingsView()
+                case .voiceCallAdvanced:
+                    VoiceCallAdvancedView()
+                case .voiceModelsStorage:
+                    VoiceModelsStorageView()
                 case .notifications:
                     NotificationSettingsView()
                 case .adminConsole:
@@ -409,6 +415,8 @@ enum SettingsDestination: Hashable {
     case ttsSettings
     case sttSettings
     case voiceCallSettings
+    case voiceCallAdvanced
+    case voiceModelsStorage
     case notifications
     case adminConsole
     case memories
@@ -746,6 +754,7 @@ struct TTSSettingsView: View {
     @AppStorage(SpeechSplitting.preferenceKey) private var speechSplitting = SpeechSplitting.followServer
     @State private var isSpeaking = false
     @State private var availableVoices: [AVSpeechSynthesisVoice] = []
+    @State private var systemVoiceName: String = ""
     @State private var isDownloadingModel = false
     @State private var kokoroModelSize: String = "–"
     @State private var qwen3ModelSize: String = "–"
@@ -799,7 +808,7 @@ struct TTSSettingsView: View {
                         HStack(spacing: Spacing.md) {
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: Spacing.xs) {
-                                    Text(label)
+                                    Text(LocalizedStringKey(label))
                                         .scaledFont(size: 16)
                                         .fontWeight(.medium)
                                         .foregroundStyle(theme.textPrimary)
@@ -822,7 +831,7 @@ struct TTSSettingsView: View {
                                     }
                                 }
 
-                                Text(description)
+                                Text(LocalizedStringKey(description))
                                     .scaledFont(size: 12, weight: .medium)
                                     .foregroundStyle(theme.textTertiary)
                             }
@@ -1053,6 +1062,7 @@ struct TTSSettingsView: View {
                             voices: availableVoices
                         )
                         .onChange(of: voiceIdentifier) { _, _ in
+                            refreshSystemVoiceName()
                             syncSettingsToService()
                         }
                     } label: {
@@ -1062,7 +1072,7 @@ struct TTSSettingsView: View {
                             Text(
                                 voiceIdentifier.isEmpty
                                     ? "Auto (detect language)"
-                                    : (AVSpeechSynthesisVoice(identifier: voiceIdentifier)?.name ?? voiceIdentifier)
+                                    : systemVoiceName
                             )
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -1128,13 +1138,14 @@ struct TTSSettingsView: View {
             }
 
             Section {
-                NavigationLink("Models & Storage") { VoiceModelsStorageView() }
+                NavigationLink("Models & Storage", value: SettingsDestination.voiceModelsStorage)
             }
         }
         .navigationTitle("Assistant's Voice")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
-            availableVoices = dependencies.textToSpeechService.availableVoices()
+            refreshSystemVoiceName()
+            loadAvailableVoices()
             syncSettingsToService()
             syncEngineToService()
             syncKokoroConfig()
@@ -1398,11 +1409,40 @@ struct TTSSettingsView: View {
         }
     }
 
+    /// Loads installed voices off the main thread. `speechVoices()` talks to the
+    /// speech daemon and can take a while on first call; running it synchronously
+    /// from `onAppear` blocked the push animation.
+    private func loadAvailableVoices() {
+        guard availableVoices.isEmpty else { return }
+        Task { @MainActor in
+            let voices = await Task.detached(priority: .userInitiated) {
+                AVSpeechSynthesisVoice.speechVoices().sorted { lhs, rhs in
+                    if lhs.language != rhs.language {
+                        return lhs.language < rhs.language
+                    }
+                    return lhs.quality.rawValue > rhs.quality.rawValue
+                }
+            }.value
+            availableVoices = voices
+        }
+    }
+
+    private func refreshSystemVoiceName() {
+        guard !voiceIdentifier.isEmpty else {
+            systemVoiceName = ""
+            return
+        }
+        systemVoiceName = AVSpeechSynthesisVoice(identifier: voiceIdentifier)?.name ?? voiceIdentifier
+    }
+
     private func refreshModelSizes() {
-        let kokoro = StorageManager.shared.kokoroTTSModelSize()
-        let qwen3  = StorageManager.shared.qwen3TTSModelSize()
-        kokoroModelSize = kokoro > 0 ? ByteCountFormatter.string(fromByteCount: kokoro, countStyle: .file) : "Not downloaded"
-        qwen3ModelSize  = qwen3  > 0 ? ByteCountFormatter.string(fromByteCount: qwen3,  countStyle: .file) : "Not downloaded"
+        Task { @MainActor in
+            let sizes = await Task.detached(priority: .utility) { () -> (Int64, Int64) in
+                (StorageManager.shared.kokoroTTSModelSize(), StorageManager.shared.qwen3TTSModelSize())
+            }.value
+            kokoroModelSize = sizes.0 > 0 ? ByteCountFormatter.string(fromByteCount: sizes.0, countStyle: .file) : "Not downloaded"
+            qwen3ModelSize  = sizes.1 > 0 ? ByteCountFormatter.string(fromByteCount: sizes.1, countStyle: .file) : "Not downloaded"
+        }
     }
 
     private func previewVoice() {
@@ -1448,6 +1488,7 @@ struct STTSettingsView: View {
     @State private var micPermissionGranted = false
     @State private var speechPermissionGranted = false
     @State private var asrModelSize: String = "–"
+    @State private var supportedSTTLocales: [Locale] = []
 
     /// True when ASR model files are already cached on disk (but not necessarily loaded into memory).
     private var asrFilesOnDisk: Bool {
@@ -1455,15 +1496,6 @@ struct STTSettingsView: View {
     }
 
     private var asr: OnDeviceASRService { dependencies.asrService }
-
-    /// All locales supported by Apple's on-device speech recognizer, sorted by display name.
-    private var supportedSTTLocales: [Locale] {
-        SFSpeechRecognizer.supportedLocales()
-            .sorted {
-                (Locale.current.localizedString(forIdentifier: $0.identifier) ?? $0.identifier)
-                    < (Locale.current.localizedString(forIdentifier: $1.identifier) ?? $1.identifier)
-            }
-    }
 
     private var hasServerSTT: Bool {
         dependencies.apiClient != nil
@@ -1737,12 +1769,13 @@ struct STTSettingsView: View {
             }
 
             Section {
-                NavigationLink("Models & Storage") { VoiceModelsStorageView() }
+                NavigationLink("Models & Storage", value: SettingsDestination.voiceModelsStorage)
             }
         }
         .navigationTitle("Your Voice")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
+            loadSupportedLocales()
             refreshPermissions()
             refreshModelSizes()
         }
@@ -1815,9 +1848,28 @@ struct STTSettingsView: View {
             .clipShape(Capsule())
     }
 
+    /// `SFSpeechRecognizer.supportedLocales()` crosses to the speech daemon;
+    /// the first call can be slow, so it must not run inside `body`.
+    private func loadSupportedLocales() {
+        guard supportedSTTLocales.isEmpty else { return }
+        Task { @MainActor in
+            let locales = await Task.detached(priority: .userInitiated) {
+                SFSpeechRecognizer.supportedLocales().sorted {
+                    (Locale.current.localizedString(forIdentifier: $0.identifier) ?? $0.identifier)
+                        < (Locale.current.localizedString(forIdentifier: $1.identifier) ?? $1.identifier)
+                }
+            }.value
+            supportedSTTLocales = locales
+        }
+    }
+
     private func refreshModelSizes() {
-        let p = asr.modelSize(for: .qwen3ASR)
-        asrModelSize = p > 0 ? ByteCountFormatter.string(fromByteCount: p, countStyle: .file) : "Not downloaded"
+        Task { @MainActor in
+            let size = await Task.detached(priority: .utility) {
+                StorageManager.shared.asrModelSize()
+            }.value
+            asrModelSize = size > 0 ? ByteCountFormatter.string(fromByteCount: size, countStyle: .file) : "Not downloaded"
+        }
     }
 
 }

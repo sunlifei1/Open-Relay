@@ -238,7 +238,7 @@ struct AppearanceSettingsView: View {
                             .foregroundStyle(isSelected ? theme.accentColor : theme.textTertiary)
                             .frame(height: 24)
 
-                        Text(mode.displayName)
+                        Text(LocalizedStringKey(mode.displayName))
                             .scaledFont(size: 12, weight: isSelected ? .semibold : .medium)
                             .foregroundStyle(isSelected ? theme.textPrimary : theme.textTertiary)
                     }
@@ -396,7 +396,7 @@ struct AppearanceSettingsView: View {
                 }
                 .frame(width: 48, height: 48)
 
-                Text(preset.displayName)
+                Text(LocalizedStringKey(preset.displayName))
                     .scaledFont(size: 10, weight: isSelected ? .semibold : .medium)
                     .foregroundStyle(isSelected ? theme.textPrimary : theme.textTertiary)
                     .lineLimit(1)

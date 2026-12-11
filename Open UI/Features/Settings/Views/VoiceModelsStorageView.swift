@@ -34,11 +34,11 @@ struct VoiceModelsStorageView: View {
 
     var body: some View {
         List {
-            section("Speaking", [.kokoro, .qwen3TTS])
-            section("Listening", [.qwen3ASR, .parakeet])
+            section("Speech Models", [.kokoro, .qwen3TTS])
+            section("Transcription Models", [.qwen3ASR, .parakeet])
             section("Voice Calls", [.voiceDetection])
             Section {
-                LabeledContent("Apple Speech", value: "Managed by iOS")
+                LabeledContent("Apple Speech", value: String(localized: "Managed by iOS"))
             } footer: {
                 Text("Apple's speech recognition models are downloaded and managed by iOS (Settings → General → Keyboard).")
             }
@@ -61,16 +61,16 @@ struct VoiceModelsStorageView: View {
     }
 
     private func section(_ title: String, _ models: [Model]) -> some View {
-        Section(title) {
+        Section(LocalizedStringKey(title)) {
             ForEach(models) { model in
                 let size = sizes[model] ?? 0
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(model.title)
-                        Text(model.detail).font(.caption).foregroundStyle(.secondary)
+                        Text(LocalizedStringKey(model.title))
+                        Text(LocalizedStringKey(model.detail)).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Text(size > 0 ? ByteCountFormatter.string(fromByteCount: size, countStyle: .file) : "Not downloaded")
+                    Text(size > 0 ? ByteCountFormatter.string(fromByteCount: size, countStyle: .file) : String(localized: "Not downloaded"))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -85,15 +85,22 @@ struct VoiceModelsStorageView: View {
         }
     }
 
+    /// Directory scans can take a while; keep them off the main thread so the
+    /// push animation and the list itself stay responsive.
     private func refresh() {
-        let s = StorageManager.shared
-        sizes = [
-            .kokoro: s.kokoroTTSModelSize(),
-            .qwen3TTS: s.qwen3TTSModelSize(),
-            .qwen3ASR: s.asrModelSize(),
-            .parakeet: s.parakeetModelSize(),
-            .voiceDetection: s.voiceDetectionModelSize(),
-        ]
+        Task { @MainActor in
+            let computed = await Task.detached(priority: .utility) { () -> [Model: Int64] in
+                let s = StorageManager.shared
+                return [
+                    .kokoro: s.kokoroTTSModelSize(),
+                    .qwen3TTS: s.qwen3TTSModelSize(),
+                    .qwen3ASR: s.asrModelSize(),
+                    .parakeet: s.parakeetModelSize(),
+                    .voiceDetection: s.voiceDetectionModelSize(),
+                ]
+            }.value
+            sizes = computed
+        }
     }
 
     private func delete(_ model: Model) {

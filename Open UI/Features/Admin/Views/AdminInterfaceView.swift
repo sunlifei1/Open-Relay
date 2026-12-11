@@ -520,7 +520,7 @@ struct AdminInterfaceView: View {
             Image(systemName: icon)
                 .scaledFont(size: 14, weight: .semibold)
                 .foregroundStyle(theme.brandPrimary)
-            Text(title)
+            Text(LocalizedStringKey(title))
                 .scaledFont(size: 16, weight: .bold)
                 .foregroundStyle(theme.textPrimary)
             Spacer()

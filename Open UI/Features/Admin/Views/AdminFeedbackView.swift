@@ -477,7 +477,7 @@ private struct AdminFeedbackDetailSheet: View {
 
     private func infoRow(label: String, value: String) -> some View {
         HStack {
-            Text(label)
+            Text(LocalizedStringKey(label))
                 .scaledFont(size: 14, weight: .medium)
                 .foregroundStyle(theme.textSecondary)
             Spacer()

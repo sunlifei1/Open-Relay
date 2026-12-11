@@ -45,10 +45,8 @@ struct VoiceCallSettingsView: View {
                 }
 
                 Section {
-                    NavigationLink {
-                        TTSSettingsView()
-                    } label: {
-                        LabeledContent("Voice", value: "Same as Assistant's Voice")
+                    NavigationLink(value: SettingsDestination.ttsSettings) {
+                        LabeledContent("Voice", value: String(localized: "Same as Assistant's Voice"))
                     }
                 } footer: {
                     Text("Calls speak with the voice you choose in Assistant's Voice.")
@@ -57,13 +55,13 @@ struct VoiceCallSettingsView: View {
                 Section {
                     Picker("Pause Before Replying", selection: $settings.turnPace) {
                         ForEach(TurnPace.allCases, id: \.self) { pace in
-                            Text(pace.displayName).tag(pace)
+                            Text(LocalizedStringKey(pace.displayName)).tag(pace)
                         }
                     }
                     .disabled(settings.customPauseEnabled)
                     Picker("Sensitivity", selection: $settings.vadSensitivity) {
                         ForEach(VADSensitivity.allCases, id: \.self) { level in
-                            Text(level.displayName).tag(level)
+                            Text(LocalizedStringKey(level.displayName)).tag(level)
                         }
                     }
                     Toggle("Interrupt by Speaking", isOn: $settings.bargeInEnabled)
@@ -76,10 +74,8 @@ struct VoiceCallSettingsView: View {
                 }
 
                 Section {
-                    NavigationLink {
-                        VoiceCallAdvancedView()
-                    } label: {
-                        LabeledContent("Advanced", value: settings.hasAdvancedChanges ? "Customised" : "Default")
+                    NavigationLink(value: SettingsDestination.voiceCallAdvanced) {
+                        LabeledContent("Advanced", value: settings.hasAdvancedChanges ? String(localized: "Customised") : String(localized: "Default"))
                     }
                 } footer: {
                     Text("Turn voice detection or Smart Turn off, set exact pause times, tune interruptions and show live diagnostics.")
@@ -91,9 +87,9 @@ struct VoiceCallSettingsView: View {
     }
 
     private func conversationFooter(_ s: VoiceCallSettings) -> String {
-        var text = "Relaxed gives you time to pause and think mid-sentence. Lower sensitivity helps the assistant hear you in noisy places."
-        if s.customPauseEnabled { text += " Pause is set in Advanced." }
-        if !s.vadEnabled { text += " Interrupting needs Voice Detection (Advanced)." }
+        var text = String(localized: "Relaxed gives you time to pause and think mid-sentence. Lower sensitivity helps the assistant hear you in noisy places.")
+        if s.customPauseEnabled { text += " " + String(localized: "Pause is set in Advanced.") }
+        if !s.vadEnabled { text += " " + String(localized: "Interrupting needs Voice Detection (Advanced).") }
         return text
     }
 
@@ -104,8 +100,8 @@ struct VoiceCallSettingsView: View {
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(option.label).foregroundStyle(.primary)
-                    Text(option.detail).font(.caption).foregroundStyle(.secondary)
+                    Text(LocalizedStringKey(option.label)).foregroundStyle(.primary)
+                    Text(LocalizedStringKey(option.detail)).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 if selected {

@@ -293,7 +293,7 @@ final class NotificationService: NSObject, @unchecked Sendable {
 
         let content = UNMutableNotificationContent()
         content.title = title
-        content.body = "Response was interrupted — tap to continue"
+        content.body = String(localized: "Response was interrupted — tap to continue")
         content.sound = .default
         content.categoryIdentifier = Self.streamingInterruptedCategory
         content.userInfo = ["conversationId": conversationId]
@@ -436,8 +436,8 @@ final class NotificationService: NSObject, @unchecked Sendable {
         guard isAuthorized else { return }
 
         let content = UNMutableNotificationContent()
-        content.title = "Voice Call"
-        content.body = "In call with \(modelName)"
+        content.title = String(localized: "Voice Call")
+        content.body = String(localized: "In call with \(modelName)")
         content.sound = nil // No sound for ongoing
         content.categoryIdentifier = Self.voiceCallCategory
         content.interruptionLevel = .passive

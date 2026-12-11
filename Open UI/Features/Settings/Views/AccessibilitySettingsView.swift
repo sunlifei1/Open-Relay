@@ -278,7 +278,7 @@ struct AccessibilitySettingsView: View {
                                 .font(.system(size: 16, weight: .medium))
                                 .foregroundStyle(isSelected ? theme.accentColor : theme.textSecondary)
 
-                            Text(preset.displayName)
+                            Text(LocalizedStringKey(preset.displayName))
                                 .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
                                 .foregroundStyle(isSelected ? theme.textPrimary : theme.textTertiary)
                         }
@@ -318,7 +318,7 @@ struct AccessibilitySettingsView: View {
                     .foregroundStyle(theme.brandPrimary)
                     .frame(width: 28)
 
-                Text(label)
+                Text(LocalizedStringKey(label))
                     .font(AppTypography.labelMediumFont)
                     .foregroundStyle(theme.textPrimary)
 
@@ -331,7 +331,7 @@ struct AccessibilitySettingsView: View {
             }
 
             Slider(value: value, in: range, step: 0.05) {
-                Text(label)
+                Text(LocalizedStringKey(label))
             } minimumValueLabel: {
                 Text("A")
                     .font(.system(size: 10, weight: .medium))

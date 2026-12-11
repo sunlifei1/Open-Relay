@@ -96,17 +96,17 @@ struct DictationOverlayView: View {
     private var recoveryMenu: some View {
         var actions: [UIMenuElement] = []
         if let url = service.savedAudioURL {
-            actions.append(UIAction(title: "Save / Share Audio…", image: UIImage(systemName: "square.and.arrow.up")) { _ in
+            actions.append(UIAction(title: String(localized: "Save / Share Audio…"), image: UIImage(systemName: "square.and.arrow.up")) { _ in
                 sharingAudioURL = url
             })
         }
         if service.canTranscribeOnDevice {
-            actions.append(UIAction(title: "Transcribe on Device", image: UIImage(systemName: "brain"),
+            actions.append(UIAction(title: String(localized: "Transcribe on Device"), image: UIImage(systemName: "brain"),
                                     attributes: service.attemptTask == nil ? [] : .disabled) { _ in
                 service.retry(onDevice: true)
             })
         }
-        actions.append(UIAction(title: "Discard Recording", image: UIImage(systemName: "trash"), attributes: .destructive) { _ in
+        actions.append(UIAction(title: String(localized: "Discard Recording"), image: UIImage(systemName: "trash"), attributes: .destructive) { _ in
             service.discardRecording()
         })
         return RecordingRecoveryMenu(menu: UIMenu(children: actions), barHeight: barHeight)

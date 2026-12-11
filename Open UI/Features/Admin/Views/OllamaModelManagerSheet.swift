@@ -707,7 +707,7 @@ struct OllamaModelManagerSheet: View {
             Image(systemName: icon)
                 .scaledFont(size: 13, weight: .semibold)
                 .foregroundStyle(theme.textTertiary)
-            Text(title)
+            Text(LocalizedStringKey(title))
                 .scaledFont(size: 13, weight: .semibold)
                 .foregroundStyle(theme.textTertiary)
                 .textCase(.uppercase)

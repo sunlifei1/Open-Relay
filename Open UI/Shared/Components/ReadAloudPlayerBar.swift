@@ -458,7 +458,7 @@ private struct SpeechTranscriptView: UIViewRepresentable {
         func textView(_ tv: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]) -> UIMenu? {
             guard range.length > 0, let text = tv.text, range.location < (text as NSString).length else { return nil }
             let suffix = (text as NSString).substring(from: range.location)
-            let action = UIAction(title: "Play from here", image: UIImage(systemName: "speaker.wave.2")) { [weak self] _ in
+        let action = UIAction(title: String(localized: "Play from here"), image: UIImage(systemName: "speaker.wave.2")) { [weak self] _ in
                 self?.readFromHere(suffix)
             }
             return UIMenu(children: [action] + suggestedActions)
